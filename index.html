@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Free Canadian Streaming — Demo</title>
+<style>
+:root{--bg:#0b0b0f;--card:#0f1720;--accent:#e50914;--muted:#9aa4b2;--glass:rgba(255,255,255,0.03)}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#05060a 0%, #0b0b0f 100%);color:#fff;min-height:100vh}
+.header{position:fixed;top:0;left:0;right:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:linear-gradient(180deg,rgba(0,0,0,0.65),transparent);backdrop-filter:blur(4px);z-index:40}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--accent)}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);padding:6px;border-radius:999px;min-width:260px}
+.search input{background:transparent;border:0;outline:none;color:#fff;font-size:15px;width:220px}
+.icon-btn{background:transparent;border:0;color:#fff;cursor:pointer;padding:8px;border-radius:8px}
+.container{max-width:1200px;margin:92px auto 60px;padding:0 18px}
+.hero{height:320px;border-radius:12px;overflow:hidden;position:relative;background:#111;margin-bottom:22px}
+.hero img{width:100%;height:100%;object-fit:cover;filter:brightness(.45)}
+.hero .meta{position:absolute;left:24px;bottom:24px}
+.hero h1{margin:0;font-size:28px}
+.hero p{margin:6px 0 0;color:var(--muted)}
+
+/* rows */
+.row{margin-bottom:22px}
+.row h3{margin:0 0 8px 0;font-size:18px}
+.cards{display:flex;gap:12px;overflow:auto;padding-bottom:6px}
+.card{min-width:160px;border-radius:8px;overflow:hidden;position:relative;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);box-shadow:0 6px 18px rgba(0,0,0,0.7)}
+.card img{width:100%;height:220px;object-fit:cover;display:block}
+.card .info{padding:8px}
+.badge{display:inline-block;background:var(--glass);color:var(--muted);font-size:12px;padding:4px 6px;border-radius:999px;margin-right:6px}
+
+/* overlay on hover */
+.card .overlay{position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(0,0,0,0.6));opacity:0;transition:opacity .18s;display:flex;flex-direction:column;justify-content:flex-end;padding:10px}
+.card:hover .overlay{opacity:1}
+.btn{background:var(--accent);border:0;padding:8px 10px;border-radius:8px;color:#fff;cursor:pointer}
+
+/* watchlist grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+
+/* responsive */
+@media (max-width:640px){.hero{height:220px}.search input{width:120px}}
+.footer{color:var(--muted);font-size:13px;margin-top:32px;text-align:center}
+.empty{color:var(--muted);padding:18px;border-radius:10px;background:rgba(255,255,255,0.02)}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="logo">🎞 Free Canadian Streaming</div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="search" role="search" aria-label="Search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.35-4.35" stroke="#9aa4b2" stroke-width="1.5" stroke-linecap="round"/><circle cx="11" cy="11" r="6" stroke="#9aa4b2" stroke-width="1.5"/></svg>
+      <input id="search" placeholder="Search movies & TV" />
+    </div>
+    <button id="watchBtn" class="icon-btn" title="Watchlist">❤️ <span id="watchCount" style="margin-left:6px"></span></button>
+  </div>
+</header>
+
+<main class="container" id="app">
+  <section class="hero" role="banner">
+    <img id="heroImage" src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1400&q=60" alt="Featured">
+    <div class="meta">
+      <h1 id="heroTitle">The Great Canadian Adventure</h1>
+      <p id="heroSubtitle">Documentary • CBC Gem</p>
+      <div style="margin-top:10px"><button id="watchHero" class="btn">▶ Watch Now</button></div>
+    </div>
+  </section>
+
+  <section id="homeView">
+    <div class="row">
+      <h3>Trending</h3>
+      <div class="cards" id="trendingRow"></div>
+    </div>
+    <div class="row">
+      <h3>Comedy</h3>
+      <div class="cards" id="comedyRow"></div>
+    </div>
+    <div class="row">
+      <h3>Documentary</h3>
+      <div class="cards" id="docRow"></div>
+    </div>
+  </section>
+
+  <section id="watchlistView" style="display:none">
+    <h2>My Watchlist</h2>
+    <div id="watchGrid" class="grid" style="margin-top:12px"></div>
+  </section>
+
+  <div class="footer">This demo deep-links to providers and does not host any video content.</div>
+</main>
+
+<script>
+// sample dataset
+const DATA = [
+  {id:1,title:\"The Great Canadian Adventure\",genre:\"Documentary\",provider:\"CBC Gem\",poster:\"https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=900&q=60\",url:\"https://gem.cbc.ca/\"},
+  {id:2,title:\"Kim's Convenience\",genre:\"Comedy\",provider:\"CBC Gem\",poster:\"https://images.unsplash.com/photo-1505685296765-3a2736de412f?w=900&q=60\",url:\"https://gem.cbc.ca/\"},
+  {id:3,title:\"Midnight Maple\",genre:\"Drama\",provider:\"Tubi\",poster:\"https://images.unsplash.com/photo-1493244040629-496f6d136cc3?w=900&q=60\",url:\"https://tubitv.com/\"},
+  {id:4,title:\"Northern Lights Classics\",genre:\"Classic\",provider:\"Internet Archive\",poster:\"https://images.unsplash.com/photo-1519681393784-d120267933ba?w=900&q=60\",url:\"https://archive.org/\"},
+  {id:5,title:\"Barney Miller\",genre:\"Classic Comedy\",provider:\"Tubi\",poster:\"https://images.unsplash.com/photo-1542204638-2b82b5f79e32?w=900&q=60\",url:\"https://tubitv.com/\"},
+  {id:6,title:\"The Nature of Things\",genre:\"Documentary\",provider:\"CBC Gem\",poster:\"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900&q=60\",url:\"https://gem.cbc.ca/\"},
+  {id:7,title:\"Roadside Stories\",genre:\"Documentary\",provider:\"Plex\",poster:\"https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=900&q=60\",url:\"https://plex.tv/\"},
+  {id:8,title:\"Comedy Night\",genre:\"Comedy\",provider:\"Popcornflix\",poster:\"https://images.unsplash.com/photo-1518770660439-4636190af475?w=900&q=60\",url:\"https://popcornflix.com/\"},
+  {id:9,title:\"Maple Mystery\",genre:\"Drama\",provider:\"Plex\",poster:\"https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=900&q=60\",url:\"https://plex.tv/\"}
+];
+
+// localStorage keys
+const WATCH_KEY = 'fc_watchlist_v1';
+
+function loadWatchlist(){ try { return JSON.parse(localStorage.getItem(WATCH_KEY)||'[]') } catch(e){ return [] } }
+function saveWatchlist(w){ localStorage.setItem(WATCH_KEY, JSON.stringify(w)) }
+
+let watch = loadWatchlist();
+
+// render helpers
+function createCard(item){
+  const div = document.createElement('div'); div.className='card';
+  const img = document.createElement('img'); img.src=item.poster; img.alt=item.title;
+  const info = document.createElement('div'); info.className='info';
+  info.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between"><div><strong style="font-size:14px">${item.title}</strong><div style="font-size:12px;color:var(--muted)">${item.provider}</div></div></div>`;
+  const overlay = document.createElement('div'); overlay.className='overlay';
+  const addBtn = document.createElement('button'); addBtn.className='btn'; addBtn.textContent = watch.includes(item.id)?'− Remove':'＋ Watchlist';
+  addBtn.onclick = (e)=>{ e.stopPropagation(); toggleWatch(item); overlay.querySelector('button').textContent = watch.includes(item.id)?'− Remove':'＋ Watchlist'; renderHeaderCount(); renderWatchGrid(); }
+  overlay.appendChild(addBtn);
+  div.appendChild(img); div.appendChild(overlay); div.appendChild(info);
+  div.onclick = ()=> { window.open(item.url,'_blank') }
+  return div;
+}
+
+function renderRow(containerId, items){
+  const cont = document.getElementById(containerId);
+  cont.innerHTML='';
+  items.forEach(it=> cont.appendChild(createCard(it)));
+}
+
+// render watchlist grid
+function renderWatchGrid(){
+  const grid = document.getElementById('watchGrid'); grid.innerHTML='';
+  if (watch.length===0) { grid.innerHTML = '<div class=\"empty\">Your watchlist is empty. Add titles by clicking + Watchlist.</div>'; return; }
+  watch.forEach(id=>{
+    const item = DATA.find(d=>d.id===id);
+    if (!item) return;
+    const div = document.createElement('div'); div.className='card';
+    const img = document.createElement('img'); img.src=item.poster; img.alt=item.title;
+    const overlay = document.createElement('div'); overlay.className='overlay';
+    const remove = document.createElement('button'); remove.className='btn'; remove.textContent='− Remove'; remove.onclick=(e)=>{ e.stopPropagation(); toggleWatch(item); renderWatchGrid(); renderHeaderCount(); }
+    overlay.appendChild(remove);
+    const info = document.createElement('div'); info.className='info'; info.innerHTML=`<strong>${item.title}</strong><div style="font-size:12px;color:var(--muted)">${item.provider}</div>`;
+    div.appendChild(img); div.appendChild(overlay); div.appendChild(info); grid.appendChild(div);
+  });
+}
+
+function toggleWatch(item){
+  if (watch.includes(item.id)) watch = watch.filter(x=>x!==item.id); else watch.push(item.id);
+  saveWatchlist(watch);
+}
+
+// render header watch count
+function renderHeaderCount(){ document.getElementById('watchCount').textContent = watch.length?watch.length:''; }
+
+// initial render
+function init(){
+  // hero
+  const hero = DATA[0]; document.getElementById('heroImage').src = hero.poster; document.getElementById('heroTitle').textContent = hero.title;
+  document.getElementById('heroSubtitle').textContent = hero.genre + ' • ' + hero.provider;
+  document.getElementById('watchHero').onclick = ()=> window.open(hero.url,'_blank');
+  renderRow('trendingRow', DATA.slice(0,7));
+  renderRow('comedyRow', DATA.filter(d=>d.genre.toLowerCase().includes('comedy')));
+  renderRow('docRow', DATA.filter(d=>d.genre.toLowerCase().includes('documentary')));
+  renderHeaderCount();
+  renderWatchGrid();
+}
+
+// search
+document.getElementById('search').addEventListener('input', function(e){
+  const q = e.target.value.trim().toLowerCase();
+  if (!q){ renderRow('trendingRow', DATA.slice(0,7)); return; }
+  const filtered = DATA.filter(d=> (d.title + ' ' + d.genre + ' ' + d.provider).toLowerCase().includes(q));
+  renderRow('trendingRow', filtered);
+});
+
+// watchlist toggle
+document.getElementById('watchBtn').addEventListener('click', ()=>{
+  const home = document.getElementById('homeView');
+  const watchView = document.getElementById('watchlistView');
+  if (home.style.display !== 'none'){ home.style.display='none'; watchView.style.display='block'; document.getElementById('watchBtn').textContent='← Home' } else { home.style.display='block'; watchView.style.display='none'; document.getElementById('watchBtn').textContent='❤️ ' + (watch.length || '') }
+});
+
+// run
+init();
+</script>
+</body>
+</html>
